@@ -32,17 +32,21 @@ async function get(path,id){const r=await fetch(DB_URL+"/"+path+"/"+encodeURICom
     if(q.get("c")){
       const t=parseInt(q.get("t")||"",36)*1000;
       out.innerHTML='<div class="st wait" style="color:#b45309"><span class="ic" style="background:#b45309">i</span>Details read from the QR code</div>'+
-      '<dl><dt>Document</dt><dd>'+(q.get("k")==="r"?"Teacher Performance Report":"Teacher Performance")+'</dd><dt>School</dt><dd>Govt. Central Model School, Lower Mall, Lahore</dd><dt>Academic year</dt><dd>'+esc(q.get("y")||"")+'</dd>'+(t?'<dt>Printed on</dt><dd>'+esc(fmt(new Date(t).toISOString()))+'</dd>':'')+(q.get("n")?'<dt>Teachers</dt><dd>'+esc(q.get("n"))+'</dd>':'')+'<dt>Document ID</dt><dd>'+esc(id)+'</dd><dt>Check code</dt><dd>'+esc(q.get("c"))+'</dd></dl>'+
+      '<dl><dt>Document</dt><dd>'+(q.get("k")==="r"?"Teacher Performance Report":"Teacher Performance")+'</dd><dt>School</dt><dd>Govt. Central Model School, Lower Mall, Lahore</dd><dt>Academic year</dt><dd>'+esc(q.get("y")||"")+'</dd>'+(t?'<dt>Printed on</dt><dd>'+esc(fmt(new Date(t).toISOString()))+'</dd>':'')+(q.get("p")?'<dt>Teacher</dt><dd>'+esc(q.get("p"))+'</dd>':'')+(q.get("n")?'<dt>Teachers</dt><dd>'+esc(q.get("n"))+'</dd>':'')+'<dt>Document ID</dt><dd>'+esc(id)+'</dd><dt>Check code</dt><dd>'+esc(q.get("c"))+'</dd></dl>'+
       '<p class="hint">'+(err?"The school record could not be reached right now (no internet or still uploading). ":"The online school record is not available yet. It is uploaded when the document is printed, so please scan again in a few minutes. ")+'Compare the Document ID and Check code with the footer of the printed page: they must match exactly. Full confirmation appears here once the online record is reachable.</p>';
       return;
     }
     out.innerHTML='<div class="st bad"><span class="ic">✕</span>Not verified</div><p class="hint">'+(err?"The record could not be reached. Check your internet connection and try again. ":"")+'No record exists for ID <b>'+esc(id)+'</b>. Please contact the school office.</p>';return}
-  let rows="";
+  let rows="",detail="";
+  if(rec.rows&&rec.rows.length){
+    const hd=(rec.hdr||[]).map(x=>'<th>'+esc(x)+'</th>').join("");
+    detail='<div style="overflow-x:auto"><table style="min-width:520px"><thead><tr>'+hd+'</tr></thead><tbody>'+rec.rows.map(r=>'<tr>'+r.map(x=>'<td>'+esc(x)+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
+  }
   (rec.teachers||[]).forEach(t=>{rows+="<tr><td>"+esc(t.n)+'</td><td class="n">'+esc(t.p)+'</td><td class="n">'+esc(t.f)+'</td><td class="n">'+esc(t.r)+"</td></tr>"});
   out.innerHTML='<div class="st good"><span class="ic">✓</span>Verified — genuine school document</div>'+
-  '<dl><dt>Document</dt><dd>'+esc(rec.type)+'</dd><dt>School</dt><dd>'+esc(rec.school)+'</dd><dt>Academic year</dt><dd>'+esc(rec.year)+'</dd><dt>Scope</dt><dd>'+esc(rec.scope)+'</dd><dt>Printed on</dt><dd>'+esc(fmt(rec.printedAt))+'</dd><dt>Document ID</dt><dd>'+esc(id)+'</dd><dt>Check code</dt><dd>'+esc(rec.check)+'</dd>'+
+  '<dl><dt>Document</dt><dd>'+esc(rec.type)+'</dd><dt>School</dt><dd>'+esc(rec.school)+'</dd><dt>Academic year</dt><dd>'+esc(rec.year)+'</dd><dt>Teacher / Scope</dt><dd>'+esc(rec.scope)+'</dd><dt>Printed on</dt><dd>'+esc(fmt(rec.printedAt))+'</dd><dt>Document ID</dt><dd>'+esc(id)+'</dd><dt>Check code</dt><dd>'+esc(rec.check)+'</dd>'+
   (rec.principal?'<dt>Principal</dt><dd>'+esc(rec.principal)+'</dd>':'')+(rec.controller?'<dt>Controller of Examination</dt><dd>'+esc(rec.controller)+'</dd>':'')+'</dl>'+
-  (rows?'<table><thead><tr><th>Teacher</th><th class="n">Passed</th><th class="n">Failed</th><th class="n">Pass rate</th></tr></thead><tbody>'+rows+'</tbody></table>':'')+
+  (rows&&(rec.teachers||[]).length>0?'<table><thead><tr><th>Teacher</th><th class="n">Passed</th><th class="n">Failed</th><th class="n">Pass rate</th></tr></thead><tbody>'+rows+'</tbody></table>':'')+detail+
   '<p class="hint">Compare the Document ID and Check code with the footer of the printed page. They must match exactly. If the printed figures differ from the table above, the paper has been altered.</p>';
 })();
 </script></body></html>
